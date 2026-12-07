@@ -1,96 +1,91 @@
+# JunaMap (`v1.0.0`)
 
-# JunaMap
-
-Aplicación web responsiva diseñada bajo el enfoque *mobile-first*, que permite a los estudiantes geolocalizar de manera rápida, confiable y verificada los comercios que aceptan la tarjeta BAES (Junaeb).
+Aplicación web responsiva diseñada bajo un enfoque *mobile-first* que permite a estudiantes de educación superior en **Talca** localizar de manera rápida, confiable y verificada comercios que aceptan la beca **BAES (Junaeb)**, además de habilitar postulaciones comunitarias, reportes de errores y un panel de moderación autenticado con auditoría.
 
 ---
-## Requisitos Previos e Instalaciones
 
-### Requisitos Previos (Docker)
+## Características principales
 
-- **Docker Desktop** (o Docker Engine + Docker Compose) instalado y corriendo en tu computadora.
-- **Ejecutar Docker Desktop** (dejarlo abierto)
+- **Mapa interactivo georreferenciado (Leaflet + OpenStreetMap):** pines diferenciados por categoría (*Almuerzo, Cafetería, Minimarket, Panadería*), cálculo de distancia Haversine 100% en cliente (las coordenadas GPS nunca se envían al servidor) y respaldo neutral en Plaza de Armas de Talca cuando no hay permisos de GPS.
+- **Búsqueda y filtros rápidos:** buscador insensible a mayúsculas y tildes, chips de categoría, filtro por producto BAES específico y **Modo Invitado con Favoritos locales** (`localStorage`).
+- **Postulación comunitaria con geocodificación asistida:** formulario público con validación de rango geográfico de Talca, sanitización contra XSS y mini-mapa interactivo redimensionable (`LocationPickerMap`).
+- **Reportes de comercios y errores:** envío de reportes estructurados persistidos en Supabase (`reportes_locales`).
+- **Panel de Moderación (`/admin`) con Supabase Auth:** inicio de sesión formal, recuperación y cambio de contraseña, aprobación/rechazo de postulaciones con ajuste de coordenadas, **gestión de locales publicados** (edición y retiro lógico), bandeja de reportes y **auditoría histórica** (`verificar_locales`).
+- **Tolerancia a fallos (`FL-05`):** si Supabase no responde o faltan credenciales, la aplicación activa un respaldo controlado con `src/data/locales.json` y muestra un aviso visual sin caerse.
 
-### Requisitos Previos (Node.js)
+---
 
-- **Node.js**: Versión v20.0.0 o superior (Recomendado: v24.x LTS o superior).
+## Requisitos Previos
+
+### Opción A: Node.js (desarrollo, pruebas y compilación)
+- **Node.js:** v20.0.0 o superior (recomendado v20 LTS / v24 LTS).
 - **Git**
 
-### Instalar dependencias (en caso de no usar Docker)
-
-```bash
-npm install
-```
+### Opción B: Docker (ejecución contenerizada sin instalar Node.js)
+- **Docker Desktop** (o Docker Engine + Docker Compose) en ejecución.
 
 ---
-## Opciones de Ejecución
 
-### Opción 1: Docker
+## Instalación y Ejecución Rápida
 
-Esta opción permite levantar el proyecto en cualquier computadora que tenga Docker instalado, **sin necesidad de instalar Node.js ni dependencias locales**.
-
-1. **Clonar el repositorio:** (Recomendado clonar en vez que bajar el ZIP, con clone queda conectado de inmediato al repo)
+### 1. Clonar el repositorio y configurar variables de entorno
 ```bash
 git clone https://github.com/lasr2016/Junamap.git
 cd Junamap
+cp .env.example .env
 ```
-	
-2. **Levantar el contenedor con Docker Compose**:
+
+> **Nota sobre variables de entorno y seguridad:**
+> `.env.example` provee la URL pública del proyecto y la `anon-key` (*publishable key*) de Supabase necesaria para el cliente frontend en entornos de evaluación. La seguridad del sistema no depende de ocultar esta clave pública, sino de las políticas **Row Level Security (RLS)** activas en PostgreSQL (`sql/esquema_incremento_2.sql`, `sql/proteger_actualizacion_locales.sql` y `sql/permisos_reportes_moderacion.sql`). La clave privada `service_role` **nunca** se incluye en el repositorio ni en el cliente.
+
+### 2. Ejecutar con Node.js (desarrollo)
+```bash
+npm ci
+npm run dev
+```
+Abre en tu navegador la URL indicada en consola (por defecto `https://localhost:5173/`).
+
+### 3. Probar en celular (red local con HTTPS para GPS)
+```bash
+npm run dev -- --host
+```
+1. Conecta el computador y el celular a la misma red Wi-Fi.
+2. Abre en el celular la URL `Network` mostrada en consola (ej. `https://192.168.1.x:5173`).
+3. Acepta el certificado autofirmado local (*Configuración avanzada → Acceder*) para habilitar la API de geolocalización.
+
+### 4. Ejecutar con Docker Compose
 ```bash
 docker compose up -d --build
 ```
-	
-3. **Abrir en el navegador:** Ingresa a: [http://localhost:8080](http://localhost:8080)
-	
-4. **Para detener la aplicación**: 
+- Abrir en navegador: [http://localhost:8080](http://localhost:8080)
+- Detener contenedor:
 ```bash
 docker compose down
 ```
 
+---
 
-### Opción 2: Node.js
+## Scripts de Verificación y Calidad
 
-Si deseas modificar código en tiempo real con recarga automática:
+| Comando | Propósito |
+| :--- | :--- |
+| `npm run lint` | Ejecuta ESLint sobre todo el proyecto. |
+| `npm test` | Ejecuta la suite automatizada de regresión en Vitest (`src/__tests__/regression.test.js`). |
+| `npm run build` | Compila el bundle de producción en `dist/` con Vite. |
+| `npm run preview` | Sirve localmente la compilación de `dist/`. |
 
-1. **Clonar, acceder e instalar dependencias:**
-```bash
-git clone https://github.com/lasr2016/Junamap.git
-cd Junamap
-npm install
-```
-	
-
-3. **Levantar el servidor de desarrollo:**
-```bash
-npm run dev
-```
-   - Abre en tu navegador la dirección indicada en la consola: [http://localhost:5173/](http://localhost:5173/)
-
+El pipeline de Integración Continua en [.github/workflows/ci.yml](.github/workflows/ci.yml) ejecuta automáticamente `npm ci`, `npm run lint`, `npm test` y `npm run build`.
 
 ---
 
-## ¿Cómo probarlo en tu Celular (Red Local)?
+## Documentación del Paquete de Entrega
 
-Dado que JunaMap está pensado para usarse en terreno y requiere geolocalización (la cual exige HTTPS en dispositivos externos):
-
-- Asegúrate de que tu computadora y tu celular estén conectados a la **misma red Wi-Fi**.
-    
-- Levanta el servidor exponiéndolo a la red local:
-```bash
-npm run dev -- --host
-```
-    
-- La consola te mostrará una dirección bajo la etiqueta **Network** (ejemplo: `https://192.168.1.35:5173`).
-    
-- Abre esa dirección en el navegador web de tu celular.
-    
-- Si aparece la advertencia _"La conexión no es privada"_ (debido al certificado autofirmado para SSL local), pulsa en **Configuración avanzada** y selecciona **Acceder a la dirección (no seguro)** para permitir el uso del GPS.
-
-### 🔑 Variables de Entorno y Seguridad
-Para ejecutar la aplicación localmente o en entornos de evaluación:
-1. Copie el archivo `.env.example` a `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-> **Nota de Seguridad y Buenas Prácticas:**  
-> Las credenciales provistas corresponden a la `anon-key` pública de Supabase, requerida por el cliente frontend. La seguridad del sistema **no depende de ocultar esta clave pública**, sino del esquema de **Row Level Security (RLS)** implementado en PostgreSQL (ver script `sql/esquema_incremento_2.sql`), el cual impide modificaciones o accesos no autorizados a nivel de base de datos.
+- [Notas de Versión (`RELEASE_NOTES.md`)](RELEASE_NOTES.md)
+- [Manual de Usuario (`docs/user-guide.md`)](docs/user-guide.md)
+- [Guía de Despliegue Reproducible (`docs/deploy.md`)](docs/deploy.md)
+- [Arquitectura Vigente y Límites (`docs/architecture.md`)](docs/architecture.md)
+- [Manual de Operación / Runbook (`docs/runbook.md`)](docs/runbook.md)
+- [Guía de Respaldo y Recuperación (`docs/recovery.md`)](docs/recovery.md)
+- [Scripts SQL de Supabase (`sql/`)](sql/)
+- [Evidencia de Verificación Local (`evidence/ci-local-verification.md`)](evidence/ci-local-verification.md)
+- [Declaración de Uso de IA (`IA-USAGE.md`)](IA-USAGE.md)
